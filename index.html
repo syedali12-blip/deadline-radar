@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deadline Radar</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <h1>Deadline Radar</h1>
+    <p>Your personal student productivity dashboard.</p>
+
+    <script src="script.js"></script>
+
+    <div class="app">
+
+    <aside class="sidebar">
+        <h2>Deadline Radar</h2>
+
+        <nav>
+            <a href="#">Dashboard</a>
+            <a href="#">My Tasks</a>
+            <a href="#">Calendar</a>
+            <a href="#">Subjects</a>
+            <a href="#">Analytics</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+
+        <header>
+            <h1>Dashboard</h1>
+            <p>Welcome back! Here's your productivity overview.</p>
+        </header>
+
+        <section class="overview">
+            <div class="stat-card">
+                <h3>Today's Tasks</h3>
+                <p>0</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Upcoming Deadlines</h3>
+                <p>0</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Completed Tasks</h3>
+                <p>0</p>
+            </div>
+        </section>
+
+        <section class="tasks-section">
+
+    <div class="section-header">
+        <h2>My Tasks</h2>
+        <button id="add-task-btn">+ Add Task</button>
+    </div>
+
+    <div id="task-form" class="task-form" hidden>
+
+    <input type="text" id="task-title" placeholder="Task title">
+
+    <input type="text" id="task-subject" placeholder="Subject">
+
+    <input type="date" id="task-deadline">
+
+    <select id="task-priority">
+        <option value="Low">Low Priority</option>
+        <option value="Medium" selected>Medium Priority</option>
+        <option value="High">High Priority</option>
+    </select>
+
+    <button id="save-task-btn">Save Task</button>
+
+</div>
+
+    <div id="task-list">
+        <p class="empty-message">No tasks yet. Add your first task!</p>
+    </div>
+
+</section>
+
+    </main>
+
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
