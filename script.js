@@ -60,13 +60,30 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function saveTasks() {
         localStorage.setItem("tasks", taskList.innerHTML);
+        sortTasks();
     }
+    function sortTasks() {
+    const taskCards = Array.from(taskList.querySelectorAll(".stat-card"));
+
+    taskCards.sort(function (a, b) {
+        const dateA = a.querySelector("p").textContent.split(" | ")[1];
+        const dateB = b.querySelector("p").textContent.split(" | ")[1];
+
+        return dateA.localeCompare(dateB);
+    });
+
+    taskCards.forEach(function (taskCard) {
+        taskList.appendChild(taskCard);
+    });
+}
 
    function loadTasks() {
     const savedTasks = localStorage.getItem("tasks");
 
     if (savedTasks) {
         taskList.innerHTML = savedTasks;
+            sortTasks();
+
     } else {
         taskList.innerHTML = '<p class="empty-message">No tasks yet. Add your first task!</p>';
     }
@@ -144,6 +161,7 @@ addTaskButton.addEventListener("click", function () {
 
     editingTask = null;
 
+    sortTasks();
     saveTasks();
     updateStats();
 
@@ -190,6 +208,7 @@ addTaskButton.addEventListener("click", function () {
 
         taskList.appendChild(taskCard);
 
+        sortTasks();
         saveTasks();
         updateStats();
 
