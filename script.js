@@ -9,6 +9,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const todayCount = document.getElementById("today-count");
     const upcomingCount = document.getElementById("upcoming-count");
     const completedCount = document.getElementById("completed-count");
+    const overdueCount = document.getElementById("overdue-count");
     let editingTask = null;
 
 
@@ -79,6 +80,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let today = 0;
     let upcoming = 0;
     let completed = 0;
+    let overdue = 0;
 
 const now = new Date();
 
@@ -97,11 +99,13 @@ const currentDate = [
         } else {
             const deadline = details.textContent.split(" | ")[1];
 
-            if (deadline === currentDate) {
+           if (deadline === currentDate) {
                 today++;
-            } else if (deadline > currentDate) {
-                upcoming++;
-            }
+        } else if (deadline > currentDate) {
+               upcoming++;
+        } else if (deadline < currentDate) {
+                overdue++;
+        }
         }
         
     });
@@ -109,10 +113,10 @@ const currentDate = [
     todayCount.textContent = today;
     upcomingCount.textContent = upcoming;
     completedCount.textContent = completed;
+    overdueCount.textContent = overdue;
 }
 
     updateStats();
-
 
 addTaskButton.addEventListener("click", function () {
     taskForm.hidden = false;
