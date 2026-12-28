@@ -1,36 +1,48 @@
-/* Basic page styling */
+
+:root {
+    --jet-black: #0A0A0A;
+    --concrete: #BFC0C0;
+    --fire-red: #E53935;
+    --surface: #171717;
+    --surface-light: #222222;
+    --text-primary: #F5F5F5;
+    --text-secondary: #A3A3A3;
+    --border: #333333;
+}
+
+* {
+    box-sizing: border-box;
+}
+
 body {
     font-family: Arial, sans-serif;
-    background-color: #f4f6fa;
-    color: #1e293b;
+    background-color: var(--jet-black);
+    color: var(--text-primary);
     margin: 0;
-    padding: 40px;
+    padding: 0;
 }
 
-/* Main heading */
 h1 {
     font-size: 36px;
-    color: #2563eb;
+    color: var(--text-primary);
 }
 
-/* Description */
 p {
     font-size: 16px;
-    color: #64748b;
+    color: var(--text-secondary);
 }
 
-/* Main application layout */
 .app {
     display: flex;
     min-height: 100vh;
 }
 
-/* Sidebar */
 .sidebar {
     width: 240px;
-    background-color: #172554;
-    color: white;
+    background-color: var(--surface);
+    color: var(--text-primary);
     padding: 25px;
+    border-right: 1px solid var(--border);
 }
 
 .sidebar h2 {
@@ -38,36 +50,42 @@ p {
     margin-bottom: 35px;
 }
 
-/* Navigation */
+
 .sidebar nav {
     display: flex;
     flex-direction: column;
-    gap: 15px;
+    gap: 10px;
 }
 
 .sidebar nav a {
-    color: #cbd5e1;
+    display: block;
+    color: var(--concrete);
     text-decoration: none;
-    padding: 10px;
-    border-radius: 8px;
+    padding: 13px 15px;
+    border-radius: 10px;
+    border-left: 3px solid transparent;
+    transition: all 0.25s ease;
 }
 
 .sidebar nav a:hover {
-    background-color: #1e40af;
+    background-color: var(--surface-light);
     color: white;
+    border-left-color: var(--fire-red);
+    padding-left: 20px;
 }
 
-/* Main dashboard */
+
+
 .main-content {
     flex: 1;
     padding: 35px;
+    min-width: 0;
 }
 
 .main-content header p {
-    color: #64748b;
+    color: var(--text-secondary);
 }
 
-/* Overview cards */
 .overview {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -76,24 +94,58 @@ p {
 }
 
 .stat-card {
-    background-color: white;
+    background-color: var(--surface);
     padding: 22px;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    border-radius: 14px;
+    border: 1px solid var(--border);
 }
 
 .stat-card h3 {
     font-size: 15px;
-    color: #64748b;
+    color: var(--concrete);
 }
 
 .stat-card p {
     font-size: 30px;
     font-weight: bold;
-    color: #172554;
+    color: var(--text-primary);
 }
 
-/* Mobile layout */
+.tasks-section {
+    margin-top: 35px;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.section-header button {
+    background-color: var(--fire-red);
+    color: white;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: 0.2s ease;
+}
+
+.section-header button:hover {
+    background-color: #c62828;
+}
+
+.empty-message {
+    background-color: var(--surface);
+    padding: 25px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    text-align: center;
+}
+
 @media (max-width: 768px) {
     .app {
         flex-direction: column;
@@ -116,36 +168,121 @@ p {
         grid-template-columns: 1fr;
     }
 }
-/* Tasks section */
-.tasks-section {
-    margin-top: 35px;
-}
 
-.section-header {
+
+
+.task-form {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
+    flex-direction: column;
+    gap: 15px;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    padding: 24px;
+    border-radius: 16px;
+    margin-bottom: 25px;
+    max-width: 600px;
 }
 
-.section-header button {
-    background-color: #2563eb;
+.task-form input,
+.task-form select {
+    width: 100%;
+    padding: 15px 18px;
+    background-color: var(--jet-black);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 15px;
+    outline: none;
+    transition: 0.2s ease;
+}
+
+.task-form input::placeholder {
+    color: var(--text-secondary);
+}
+
+.task-form input:focus,
+.task-form select:focus {
+    border-color: var(--fire-red);
+}
+
+.task-form input[type="date"] {
+    color-scheme: dark;
+}
+
+#save-task-btn {
+    background-color: var(--fire-red);
     color: white;
     border: none;
-    padding: 12px 18px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 14px;
-}
-
-.section-header button:hover {
-    background-color: #1d4ed8;
-}
-
-.empty-message {
-    background-color: white;
-    padding: 25px;
+    padding: 14px;
     border-radius: 12px;
-    color: #64748b;
-    text-align: center;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+#save-task-btn:hover {
+    background-color: #c62828;
+}
+
+
+#task-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 18px;
+}
+
+#task-list .stat-card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    transition: border-color 0.2s ease;
+}
+
+#task-list .stat-card:hover {
+    border-color: var(--concrete);
+}
+
+#task-list .stat-card h3 {
+    color: var(--text-primary);
+    font-size: 18px;
+}
+
+#task-list .stat-card p {
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: normal;
+}
+
+#task-list .stat-card button {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px 14px;
+    margin: 6px 5px 0 0;
+    background-color: var(--surface-light);
+    color: var(--text-primary);
+    font-size: 13px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+#task-list .stat-card button:hover {
+    background-color: var(--concrete);
+    color: var(--jet-black);
+}
+
+#task-list .stat-card button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+.overview .stat-card {
+    transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.overview .stat-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--fire-red);
 }
