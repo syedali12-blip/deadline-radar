@@ -30,33 +30,70 @@
     </aside>
 
 <main class="main-content" id="dashboard">
-        <header>
-            <h1>Dashboard</h1>
-            <p>Welcome back! Here's your productivity overview.</p>
-        </header>
+        <header class="dashboard-header">
+    <div class="header-left">
+        <h1>Dashboard</h1>
+        <p>Welcome back! Here's your productivity overview.</p>
+    </div>
 
-        <section class="overview">
-            <div class="stat-card">
-                <h3>Today's Tasks</h3>
-                <p id="today-count">0</p>
-            </div>
+    <div class="header-progress">
+        <div class="progress-info">
+            <h3>Overall Progress</h3>
+            <p id="progress-text">0% Completed</p>
+        </div>
 
-            <div class="stat-card">
-                <h3>Upcoming Deadlines</h3>
-                <p id="upcoming-count">0</p>
-            </div>
-            
-            <div class="stat-card">
-                <h3>Completed Tasks</h3>
-                <p id="completed-count">0</p>
-            </div>
-            
-            <div class="stat-card">
-                <h3>Overdue Tasks</h3>
-                <p id="overdue-count">0</p>
-            </div>
-        </section>
+        <div class="progress-track">
+            <div id="progress-fill"></div>
+        </div>
+    </div>
+</header>
+<section class="overview">
+    <div class="stat-card">
+        <h3>Today's Tasks</h3>
+        <p id="today-count">0</p>
+    </div>
 
+    <div class="stat-card">
+        <h3>Upcoming Deadlines</h3>
+        <p id="upcoming-count">0</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Completed Tasks</h3>
+        <p id="completed-count">0</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Overdue Tasks</h3>
+        <p id="overdue-count">0</p>
+    </div>
+</section>
+
+
+<input
+    type="text"
+    id="task-search"
+    placeholder="Search tasks by title or subject..."
+>
+
+
+
+
+<select id="priority-filter">
+    <option value="all">All Priorities</option>
+    <option value="high">High Priority</option>
+    <option value="medium">Medium Priority</option>
+    <option value="low">Low Priority</option>
+</select>
+
+
+<select id="task-sort">
+    <option value="date-asc">Earliest Deadline</option>
+    <option value="date-desc">Latest Deadline</option>
+    <option value="priority">Highest Priority</option>
+</select>
+
+<button id="clear-filters" type="button">Clear Filters</button>
 <section class="tasks-section" id="my-tasks">
     <div class="section-header">
         <h2>My Tasks</h2>
@@ -107,3 +144,4 @@
 <script src="script.js"></script>
 </body>
 </html>
+

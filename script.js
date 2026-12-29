@@ -1,12 +1,81 @@
-
 document.addEventListener("DOMContentLoaded", function () {
 
-    
     const taskForm = document.getElementById("task-form");
     const menuToggle = document.getElementById("menu-toggle");
 
+    const taskSearch = document.getElementById("task-search");
+    const priorityFilter = document.getElementById("priority-filter");
+    const taskSort = document.getElementById("task-sort");
+    function filterTasks() {
+        const searchTerm = taskSearch.value.toLowerCase();
+        const selectedPriority = priorityFilter.value;
+
+        document.querySelectorAll("#task-list .stat-card").forEach(task => {
+            const details = task.querySelector("p").textContent.split(" | ");
+            const priority = details[2].toLowerCase();
+
+            const matchesSearch = task.textContent.toLowerCase().includes(searchTerm);
+            const matchesPriority = selectedPriority === "all" || priority === selectedPriority;
+
+            task.hidden = !(matchesSearch && matchesPriority);
+        });
+    }
+
+    taskSearch.addEventListener("input", filterTasks);
+    priorityFilter.addEventListener("change", filterTasks);
+
+    taskSort.addEventListener("change", function () {
+    const sortOption = taskSort.value;
+    const taskCards = Array.from(taskList.querySelectorAll(".stat-card"));
+
+    taskCards.sort(function (a, b) {
+        const detailsA = a.querySelector("p").textContent.split(" | ");
+        const detailsB = b.querySelector("p").textContent.split(" | ");
+
+        const dateA = detailsA[1];
+        const dateB = detailsB[1];
+
+        if (sortOption === "date-asc") {
+            return dateA.localeCompare(dateB);
+        }
+
+        if (sortOption === "date-desc") {
+            return dateB.localeCompare(dateA);
+        }
+
+        const priorities = { high: 3, medium: 2, low: 1 };
+
+        return priorities[detailsB[2].toLowerCase()] -
+               priorities[detailsA[2].toLowerCase()];
+
+        const clearFilters = document.getElementById("clear-filters");
+
+clearFilters.addEventListener("click", function () {
+    taskSearch.value = "";
+    priorityFilter.value = "all";
+    taskSort.value = "date-asc";
+
+    filterTasks();
+
+    const taskCards = Array.from(taskList.querySelectorAll(".stat-card"));
+
+    taskCards.sort((a, b) => {
+        const dateA = a.querySelector("p").textContent.split(" | ")[1];
+        const dateB = b.querySelector("p").textContent.split(" | ")[1];
+        return dateA.localeCompare(dateB);
+    });
+
+    taskCards.forEach(task => taskList.appendChild(task));
+});
+    });
+
+    taskCards.forEach(task => taskList.appendChild(task));
+});
+
     menuToggle.addEventListener("click", function () {
-    document.querySelector(".sidebar").classList.toggle("nav-open");});
+        document.querySelector(".sidebar").classList.toggle("nav-open");
+    });
+
     const calendarGrid = document.getElementById("calendar-grid");
     const calendarMonth = document.getElementById("calendar-month");
     const prevMonthButton = document.getElementById("prev-month");
@@ -141,6 +210,16 @@ const currentDate = [
     upcomingCount.textContent = upcoming;
     completedCount.textContent = completed;
     overdueCount.textContent = overdue;
+    const totalTasks = taskCards.length;
+const progress = totalTasks === 0
+    ? 0
+    : Math.round((completed / totalTasks) * 100);
+
+document.getElementById("progress-text").textContent =
+    `${progress}% Completed`;
+
+document.getElementById("progress-fill").style.width =
+    `${progress}%`;
 }
 
     updateStats();
@@ -272,6 +351,8 @@ const currentDate = [
             dateCell.classList.add("today");
         }
 
+
+
 const dateKey = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 
 const tasksForDate = document.querySelectorAll("#task-list .stat-card");
@@ -284,16 +365,23 @@ tasksForDate.forEach(task => {
 
     const taskDeadline = details.textContent.split(" | ")[1];
 
+    const priority = details.textContent.split(" | ")[2].toLowerCase();
+
     if (taskDeadline === dateKey) {
+        dateCell.classList.add("has-deadline");
+
         const taskLabel = document.createElement("div");
-        taskLabel.classList.add("calendar-task");
+        taskLabel.classList.add("calendar-task", `priority-${priority}`);
         taskLabel.textContent = title.textContent;
         dateCell.appendChild(taskLabel);
     }
 });
 
-calendarGrid.appendChild(dateCell);    }
+calendarGrid.appendChild(dateCell);
+
+    }
 }
+
 
 prevMonthButton.addEventListener("click", function () {
     currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1);
