@@ -1,10 +1,18 @@
 
 document.addEventListener("DOMContentLoaded", function () {
 
-    const addTaskButton = document.getElementById("add-task-btn");
-    const taskForm = document.getElementById("task-form");
-    const saveTaskButton = document.getElementById("save-task-btn");
     
+    const taskForm = document.getElementById("task-form");
+    const menuToggle = document.getElementById("menu-toggle");
+
+    menuToggle.addEventListener("click", function () {
+    document.querySelector(".sidebar").classList.toggle("nav-open");});
+    const calendarGrid = document.getElementById("calendar-grid");
+    const calendarMonth = document.getElementById("calendar-month");
+    const prevMonthButton = document.getElementById("prev-month");
+    const nextMonthButton = document.getElementById("next-month");
+    let currentCalendarDate = new Date();
+    const saveTaskButton = document.getElementById("save-task-btn"); 
     const taskList = document.getElementById("task-list");
     const todayCount = document.getElementById("today-count");
     const upcomingCount = document.getElementById("upcoming-count");
@@ -13,48 +21,50 @@ document.addEventListener("DOMContentLoaded", function () {
     let editingTask = null;
 
 
-    taskList.addEventListener("click", function (event) {
+ taskList.addEventListener("click", function (event) {
     const taskCard = event.target.closest(".stat-card");
 
     if (!taskCard) return;
 
-    if (event.target.textContent === "Edit") {
-    editingTask = taskCard;
+    if (event.target.textContent === "Delete") {
+        taskCard.remove();
 
-    const taskTitle = taskCard.querySelector("h3");
-    const taskDetails = taskCard.querySelector("p");
+        if (!taskList.querySelector(".stat-card")) {
+            taskList.innerHTML = '<p class="empty-message">No tasks yet. Add your first task!</p>';
+        }
 
-    const details = taskDetails.textContent.split(" | ");
-
-    document.getElementById("task-title").value = taskTitle.textContent;
-    document.getElementById("task-subject").value = details[0];
-    document.getElementById("task-deadline").value = details[1];
-    document.getElementById("task-priority").value = details[2];
-
-    taskForm.hidden = false;
-}
-
-   if (event.target.textContent === "Delete") {
-    taskCard.remove();
-
-    if (taskList.querySelectorAll(".stat-card").length === 0) {
-        const emptyMessage = document.createElement("p");
-        emptyMessage.classList.add("empty-message");
-        emptyMessage.textContent = "No tasks yet. Add your first task!";
-        taskList.appendChild(emptyMessage);
+        saveTasks();
+        updateStats();
+        renderCalendar();
     }
 
-    saveTasks();
-    updateStats();
-}
+    if (event.target.textContent === "Edit") {
+        editingTask = taskCard;
 
+        document.getElementById("task-title").value =
+            taskCard.querySelector("h3").textContent;
+
+        const details = taskCard.querySelector("p").textContent.split(" | ");
+
+        document.getElementById("task-subject").value = details[0];
+        document.getElementById("task-deadline").value = details[1];
+        document.getElementById("task-priority").value = details[2];
+
+        taskForm.hidden = false;
+    }
 
     if (event.target.textContent === "Mark Completed") {
         const taskTitle = taskCard.querySelector("h3");
-        taskTitle.textContent += " (Completed)";
+
+        if (!taskTitle.textContent.includes("(Completed)")) {
+            taskTitle.textContent += " (Completed)";
+        }
+
         event.target.disabled = true;
+
         saveTasks();
         updateStats();
+        renderCalendar();
     }
 });
 
@@ -135,9 +145,7 @@ const currentDate = [
 
     updateStats();
 
-addTaskButton.addEventListener("click", function () {
-    taskForm.hidden = false;
-});
+
     
 
 
@@ -164,6 +172,7 @@ addTaskButton.addEventListener("click", function () {
     sortTasks();
     saveTasks();
     updateStats();
+    renderCalendar();
 
     document.getElementById("task-title").value = "";
     document.getElementById("task-subject").value = "";
@@ -208,9 +217,10 @@ addTaskButton.addEventListener("click", function () {
 
         taskList.appendChild(taskCard);
 
-        sortTasks();
+        sortTasks()
         saveTasks();
         updateStats();
+        renderCalendar();
 
         document.getElementById("task-title").value = "";
         document.getElementById("task-subject").value = "";
@@ -219,5 +229,82 @@ addTaskButton.addEventListener("click", function () {
         taskForm.hidden = true;
 
     });
+
+    function renderCalendar() {
+    const year = currentCalendarDate.getFullYear();
+    const month = currentCalendarDate.getMonth();
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    calendarMonth.textContent = currentCalendarDate.toLocaleDateString(
+        "en-US",
+        { month: "long", year: "numeric" }
+    );
+
+    calendarGrid.innerHTML = "";
+
+    const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    weekdays.forEach(day => {
+        const weekday = document.createElement("div");
+        weekday.classList.add("calendar-weekday");
+        weekday.textContent = day;
+        calendarGrid.appendChild(weekday);
+    });
+
+    for (let i = 0; i < firstDay; i++) {
+        calendarGrid.appendChild(document.createElement("div"));
+    }
+
+    const today = new Date();
+
+    for (let day = 1; day <= daysInMonth; day++) {
+        const dateCell = document.createElement("div");
+        dateCell.classList.add("calendar-day");
+        dateCell.textContent = day;
+
+        if (
+            day === today.getDate() &&
+            month === today.getMonth() &&
+            year === today.getFullYear()
+        ) {
+            dateCell.classList.add("today");
+        }
+
+const dateKey = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+
+const tasksForDate = document.querySelectorAll("#task-list .stat-card");
+
+tasksForDate.forEach(task => {
+    const details = task.querySelector("p");
+    const title = task.querySelector("h3");
+
+    if (!details || !title) return;
+
+    const taskDeadline = details.textContent.split(" | ")[1];
+
+    if (taskDeadline === dateKey) {
+        const taskLabel = document.createElement("div");
+        taskLabel.classList.add("calendar-task");
+        taskLabel.textContent = title.textContent;
+        dateCell.appendChild(taskLabel);
+    }
+});
+
+calendarGrid.appendChild(dateCell);    }
+}
+
+prevMonthButton.addEventListener("click", function () {
+    currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1);
+    renderCalendar();
+});
+
+nextMonthButton.addEventListener("click", function () {
+    currentCalendarDate.setMonth(currentCalendarDate.getMonth() + 1);
+    renderCalendar();
+});
+
+renderCalendar();
 
 });

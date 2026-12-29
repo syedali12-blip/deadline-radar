@@ -8,8 +8,7 @@
 </head>
 <body>
 
-    <h1>Deadline Radar</h1>
-    <p>Your personal student productivity dashboard.</p>
+    
 
     
     <div class="app">
@@ -17,17 +16,20 @@
     <aside class="sidebar">
         <h2>Deadline Radar</h2>
 
+        <button id="menu-toggle" aria-label="Open navigation">
+    ☰
+</button>
+
         <nav>
-            <a href="#">Dashboard</a>
-            <a href="#">My Tasks</a>
-            <a href="#">Calendar</a>
-            <a href="#">Subjects</a>
-            <a href="#">Analytics</a>
-        </nav>
+    <a href="#dashboard">Dashboard</a>
+    <a href="#my-tasks">My Tasks</a>
+    <a href="#calendar">Calendar</a>
+    <a href="#subjects">Subjects</a>
+    <a href="#analytics">Analytics</a>
+</nav>
     </aside>
 
-    <main class="main-content">
-
+<main class="main-content" id="dashboard">
         <header>
             <h1>Dashboard</h1>
             <p>Welcome back! Here's your productivity overview.</p>
@@ -55,15 +57,12 @@
             </div>
         </section>
 
-        <section class="tasks-section">
-
+<section class="tasks-section" id="my-tasks">
     <div class="section-header">
         <h2>My Tasks</h2>
-        <button id="add-task-btn">+ Add Task</button>
     </div>
 
-    <div id="task-form" class="task-form" hidden>
-
+<div id="task-form" class="task-form">
     <input type="text" id="task-title" placeholder="Task title">
 
     <input type="text" id="task-subject" placeholder="Subject">
@@ -86,6 +85,21 @@
 
 </section>
 
+<section class="calendar-section" id="calendar">
+    <div class="section-header">
+        <h2>Calendar</h2>
+    </div>
+
+   <div id="calendar-container">
+    <div class="calendar-header">
+        <button id="prev-month">←</button>
+        <h3 id="calendar-month"></h3>
+        <button id="next-month">→</button>
+    </div>
+
+    <div class="calendar-grid" id="calendar-grid"></div>
+</div>
+</section>
     </main>
 
 </div>
