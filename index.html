@@ -7,6 +7,104 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+   <div class="auth-container" id="auth-container">
+
+    <section class="auth-visual">
+
+        <div class="auth-brand">
+    <div class="brand-icon">
+        <span></span>
+    </div>
+
+    <h2>Deadline <span>Radar</span></h2>
+</div>
+
+        <div class="radar-graphic">
+            <div class="radar-ring ring-one"></div>
+            <div class="radar-ring ring-two"></div>
+            <div class="radar-ring ring-three"></div>
+            <div class="radar-sweep"></div>
+            <div class="radar-dot"></div>
+            <div class="radar-crosshair"></div>
+        </div>
+<p id="auth-message" aria-live="polite"></p>
+        <div class="auth-visual-copy">
+            <div class="visual-line"></div>
+            <h1>Stay ahead of<br>every <span>deadline.</span></h1>
+            <p>Plan. Track. Achieve.</p>
+        </div>
+
+    </section>
+
+    <section class="auth-panel">
+
+    <div class="auth-card">
+
+        <h1>Welcome back</h1>
+
+        <p class="auth-subtitle">
+            Sign in to continue to Deadline Radar
+        </p>
+
+        <form id="auth-form">
+
+            <div class="auth-input-group">
+                <label for="auth-email">Email address</label>
+                <input
+                    type="email"
+                    id="auth-email"
+                    name="email"
+                    placeholder="Enter your email"
+                    autocomplete="email"
+                    required
+                >
+            </div>
+
+            <div class="auth-input-group">
+                <label for="auth-password">Password</label>
+
+                <div class="password-field">
+                    <input
+                        type="password"
+                        id="auth-password"
+                        name="password"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        required
+                    >
+
+                    <button type="button" id="password-toggle">
+                        Show
+                    </button>
+                </div>
+            </div>
+
+            <div class="forgot-password">
+                <button type="button" id="forgot-password">
+                    Forgot password?
+                </button>
+            </div>
+
+            <button type="submit" id="auth-submit">
+                Sign In →
+            </button>
+
+        </form>
+
+        <p id="auth-message" aria-live="polite"></p>
+
+        <div class="auth-footer">
+            <span>Don't have an account?</span>
+            <button type="button" id="auth-toggle">
+                Sign up →
+            </button>
+        </div>
+
+    </div>
+
+</section>
+
+</div>
 
     
 
@@ -221,6 +319,8 @@
         </div>
     </div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

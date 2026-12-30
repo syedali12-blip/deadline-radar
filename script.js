@@ -1,6 +1,94 @@
 document.addEventListener("DOMContentLoaded", function () {
 
     const taskForm = document.getElementById("task-form");
+const SUPABASE_URL = "https://chpvmcdmlmdhahpjpqtj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_I2RtUEmKek0XEWH2euBmHg_Vxbj5_vO";
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+console.log("Supabase connected:", supabaseClient);
+// Switch between Sign In and Sign Up
+const authToggle = document.getElementById("auth-toggle");
+const authHeading = document.querySelector(".auth-card h1");
+const authSubtitle = document.querySelector(".auth-subtitle");
+const authSubmit = document.getElementById("auth-submit");
+
+let isSignUp = false;
+
+authToggle.addEventListener("click", function () {
+    // Supabase authentication
+const authForm = document.getElementById("auth-form");
+const authEmail = document.getElementById("auth-email");
+const authPassword = document.getElementById("auth-password");
+const authMessage = document.getElementById("auth-message");
+
+authForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+
+    const email = authEmail.value.trim();
+    const password = authPassword.value;
+
+    authSubmit.disabled = true;
+    authSubmit.textContent = "Please wait...";
+
+    try {
+        if (isSignUp) {
+            const { data, error } = await supabaseClient.auth.signUp({
+                email: email,
+                password: password
+            });
+
+            if (error) throw error;
+
+            authMessage.textContent = data.session
+                ? "Account created successfully!"
+                : "Account created. Check your email to confirm it.";
+        } else {
+            const { error } = await supabaseClient.auth.signInWithPassword({
+                email: email,
+                password: password
+            });
+
+            if (error) throw error;
+
+            authMessage.textContent = "Signed in successfully!";
+        }
+    } catch (error) {
+        authMessage.textContent = error.message;
+    } finally {
+        authSubmit.disabled = false;
+        authSubmit.textContent = isSignUp
+            ? "Create Account →"
+            : "Sign In →";
+    }
+});
+    isSignUp = !isSignUp;
+
+    if (isSignUp) {
+        authHeading.textContent = "Create account";
+        authSubtitle.textContent = "Sign up to start managing your deadlines";
+        authSubmit.textContent = "Create Account →";
+        authToggle.textContent = "Sign in →";
+    } else {
+        authHeading.textContent = "Welcome back";
+        authSubtitle.textContent = "Sign in to continue to Deadline Radar";
+        authSubmit.textContent = "Sign In →";
+        authToggle.textContent = "Sign up →";
+    }
+});
+// Password visibility
+const passwordInput = document.getElementById("auth-password");
+const passwordToggle = document.getElementById("password-toggle");
+
+passwordToggle.addEventListener("click", function() {
+    const isHidden = passwordInput.type === "password";
+
+    passwordInput.type = isHidden ? "text" : "password";
+    passwordToggle.textContent = isHidden ? "Hide" : "Show";
+});
     const subjectNameInput = document.getElementById("subject-name");
 const addSubjectButton = document.getElementById("add-subject-btn");
 const subjectsGrid = document.getElementById("subjects-grid");
@@ -90,17 +178,15 @@ function renderSubjects() {
         deleteButton.textContent = "Delete";
 
         deleteButton.addEventListener("click", function() {
-    const confirmDelete = confirm("⚠️ WARNING\n\nAre you sure you want to delete " + subject + "?");
-
-    if (!confirmDelete) return;
-
-    subjects = subjects.filter(function(item) {
-                return item !== subject;
-            });
-
-            saveSubjects();
-            renderSubjects();
+    showDeleteModal("Are you sure you want to delete " + subject + "?", function() {
+        subjects = subjects.filter(function(item) {
+            return item !== subject;
         });
+
+        saveSubjects();
+        renderSubjects();
+    });
+});
 
         subjectCard.appendChild(deleteButton);
         subjectsGrid.appendChild(subjectCard);
