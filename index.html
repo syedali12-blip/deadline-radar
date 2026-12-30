@@ -27,7 +27,6 @@
             <div class="radar-dot"></div>
             <div class="radar-crosshair"></div>
         </div>
-<p id="auth-message" aria-live="polite"></p>
         <div class="auth-visual-copy">
             <div class="visual-line"></div>
             <h1>Stay ahead of<br>every <span>deadline.</span></h1>
@@ -73,9 +72,12 @@
                         required
                     >
 
-                    <button type="button" id="password-toggle">
-                        Show
-                    </button>
+                    <button type="button" id="password-toggle" aria-label="Show password">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+        <circle cx="12" cy="12" r="3"></circle>
+    </svg>
+</button>
                 </div>
             </div>
 
@@ -320,7 +322,6 @@
     </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

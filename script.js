@@ -55,6 +55,8 @@ authForm.addEventListener("submit", async function (event) {
             if (error) throw error;
 
             authMessage.textContent = "Signed in successfully!";
+            document.getElementById("auth-container").style.display = "none";
+document.querySelector(".app").style.display = "flex";
         }
     } catch (error) {
         authMessage.textContent = error.message;
@@ -83,11 +85,18 @@ authForm.addEventListener("submit", async function (event) {
 const passwordInput = document.getElementById("auth-password");
 const passwordToggle = document.getElementById("password-toggle");
 
-passwordToggle.addEventListener("click", function() {
+passwordToggle.addEventListener("click", function () {
     const isHidden = passwordInput.type === "password";
 
     passwordInput.type = isHidden ? "text" : "password";
-    passwordToggle.textContent = isHidden ? "Hide" : "Show";
+    passwordToggle.setAttribute(
+        "aria-label",
+        isHidden ? "Hide password" : "Show password"
+    );
+
+    passwordToggle.innerHTML = isHidden
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.2A10.8 10.8 0 0112 5c6.5 0 10 7 10 7a15 15 0 01-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7a10 10 0 004-.8"/></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
 });
     const subjectNameInput = document.getElementById("subject-name");
 const addSubjectButton = document.getElementById("add-subject-btn");
