@@ -1,28 +1,160 @@
 document.addEventListener("DOMContentLoaded", function () {
 
     const taskForm = document.getElementById("task-form");
+    const subjectNameInput = document.getElementById("subject-name");
+const addSubjectButton = document.getElementById("add-subject-btn");
+const subjectsGrid = document.getElementById("subjects-grid");
+const deleteModal = document.getElementById("delete-modal");
+const deleteMessage = document.getElementById("delete-message");
+const cancelDeleteButton = document.getElementById("cancel-delete");
+const confirmDeleteButton = document.getElementById("confirm-delete");
+
+let pendingDeleteAction = null;
+
+function showDeleteModal(message, action) {
+    deleteMessage.textContent = message;
+    pendingDeleteAction = action;
+    deleteModal.classList.add("active");
+}
+
+function closeDeleteModal() {
+    deleteModal.classList.remove("active");
+    pendingDeleteAction = null;
+}
+
+cancelDeleteButton.addEventListener("click", closeDeleteModal);
+
+confirmDeleteButton.addEventListener("click", function() {
+    if (pendingDeleteAction) {
+        pendingDeleteAction();
+    }
+
+    closeDeleteModal();
+});
+let subjects = JSON.parse(localStorage.getItem("deadlineRadarSubjects")) || [];
+
+function saveSubjects() {
+    localStorage.setItem("deadlineRadarSubjects", JSON.stringify(subjects));
+}
+
+function renderSubjects() {
+    subjectsGrid.innerHTML = "";
+
+    const subjectDropdown = document.getElementById("task-subject");
+    subjectDropdown.innerHTML = '<option value="">Select a subject</option>';
+
+    subjects.forEach(function(subject) {
+        const option = document.createElement("option");
+        option.value = subject;
+        option.textContent = subject;
+        subjectDropdown.appendChild(option);
+    });
+
+    if (subjects.length === 0) {
+        subjectsGrid.innerHTML = "<p>No subjects added yet.</p>";
+        return;
+    }
+
+    subjects.forEach(function(subject) {
+        const subjectTasks = Array.from(
+            document.querySelectorAll("#task-list .stat-card")
+        ).filter(function(task) {
+            const details = task.querySelector("p").textContent.split(" | ");
+            return details[0].trim().toLowerCase() === subject.toLowerCase();
+        });
+
+        const total = subjectTasks.length;
+
+        const completed = subjectTasks.filter(function(task) {
+            return task.querySelector("h3").textContent.includes("(Completed)");
+        }).length;
+
+        const pending = total - completed;
+        const progress = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+        const subjectCard = document.createElement("div");
+        subjectCard.classList.add("subject-card");
+
+        subjectCard.innerHTML = `
+            <h3>${subject}</h3>
+            <p>Total Tasks: ${total}</p>
+            <p>Completed: ${completed}</p>
+            <p>Pending: ${pending}</p>
+            <p>${progress}% Completed</p>
+            <div class="subject-progress-track">
+                <div class="subject-progress-fill" style="width: ${progress}%"></div>
+            </div>
+        `;
+
+        const deleteButton = document.createElement("button");
+        deleteButton.textContent = "Delete";
+
+        deleteButton.addEventListener("click", function() {
+    const confirmDelete = confirm("⚠️ WARNING\n\nAre you sure you want to delete " + subject + "?");
+
+    if (!confirmDelete) return;
+
+    subjects = subjects.filter(function(item) {
+                return item !== subject;
+            });
+
+            saveSubjects();
+            renderSubjects();
+        });
+
+        subjectCard.appendChild(deleteButton);
+        subjectsGrid.appendChild(subjectCard);
+    });
+}
+
+addSubjectButton.addEventListener("click", function() {
+    const subject = subjectNameInput.value.trim();
+
+    if (subject === "") {
+        alert("Please enter a subject name.");
+        return;
+    }
+
+    if (subjects.some(item => item.toLowerCase() === subject.toLowerCase())) {
+        alert("This subject already exists.");
+        return;
+    }
+
+    subjects.push(subject);
+    saveSubjects();
+    renderSubjects();
+
+    subjectNameInput.value = "";
+});
+
+renderSubjects();
     const menuToggle = document.getElementById("menu-toggle");
 
     const taskSearch = document.getElementById("task-search");
     const priorityFilter = document.getElementById("priority-filter");
+    const categoryFilter = document.getElementById("category-filter");
     const taskSort = document.getElementById("task-sort");
     function filterTasks() {
-        const searchTerm = taskSearch.value.toLowerCase();
-        const selectedPriority = priorityFilter.value;
+    const searchTerm = taskSearch.value.toLowerCase();
+    const selectedPriority = priorityFilter.value;
+    const selectedCategory = categoryFilter.value.toLowerCase();
 
-        document.querySelectorAll("#task-list .stat-card").forEach(task => {
-            const details = task.querySelector("p").textContent.split(" | ");
-            const priority = details[2].toLowerCase();
+    document.querySelectorAll("#task-list .stat-card").forEach(task => {
+        const details = task.querySelector("p").textContent.split(" | ");
 
-            const matchesSearch = task.textContent.toLowerCase().includes(searchTerm);
-            const matchesPriority = selectedPriority === "all" || priority === selectedPriority;
+        const priority = details[2].toLowerCase();
+        const category = (details[3] || "Assignment").toLowerCase();
 
-            task.hidden = !(matchesSearch && matchesPriority);
-        });
-    }
+        const matchesSearch = task.textContent.toLowerCase().includes(searchTerm);
+        const matchesPriority = selectedPriority === "all" || priority === selectedPriority;
+        const matchesCategory = selectedCategory === "all" || category === selectedCategory;
 
+        task.hidden = !(matchesSearch && matchesPriority && matchesCategory);
+    });
+}
     taskSearch.addEventListener("input", filterTasks);
     priorityFilter.addEventListener("change", filterTasks);
+    categoryFilter.addEventListener("change", filterTasks);
 
     taskSort.addEventListener("change", function () {
     const sortOption = taskSort.value;
@@ -53,6 +185,7 @@ document.addEventListener("DOMContentLoaded", function () {
 clearFilters.addEventListener("click", function () {
     taskSearch.value = "";
     priorityFilter.value = "all";
+    categoryFilter.value = "all";s
     taskSort.value = "date-asc";
 
     filterTasks();
@@ -95,7 +228,8 @@ clearFilters.addEventListener("click", function () {
 
     if (!taskCard) return;
 
-    if (event.target.textContent === "Delete") {
+  if (event.target.textContent === "Delete") {
+    showDeleteModal("Are you sure you want to delete this task? This action cannot be undone.", function() {
         taskCard.remove();
 
         if (!taskList.querySelector(".stat-card")) {
@@ -105,7 +239,8 @@ clearFilters.addEventListener("click", function () {
         saveTasks();
         updateStats();
         renderCalendar();
-    }
+    });
+}
 
     if (event.target.textContent === "Edit") {
         editingTask = taskCard;
@@ -118,6 +253,7 @@ clearFilters.addEventListener("click", function () {
         document.getElementById("task-subject").value = details[0];
         document.getElementById("task-deadline").value = details[1];
         document.getElementById("task-priority").value = details[2];
+        document.getElementById("task-category").value = details[3] || "Assignment";
 
         taskForm.hidden = false;
     }
@@ -194,17 +330,32 @@ const currentDate = [
             completed++;
         } else {
             const deadline = details.textContent.split(" | ")[1];
+            const isOverdue = deadline < currentDate;
+taskCard.classList.toggle("overdue-task", isOverdue);
+let overdueBadge = taskCard.querySelector(".overdue-badge");
 
-           if (deadline === currentDate) {
-                today++;
-        } else if (deadline > currentDate) {
-               upcoming++;
-        } else if (deadline < currentDate) {
-                overdue++;
-        }
-        }
-        
-    });
+if (isOverdue) {
+    if (!overdueBadge) {
+        overdueBadge = document.createElement("span");
+        overdueBadge.classList.add("overdue-badge");
+        taskCard.appendChild(overdueBadge);
+    }
+    overdueBadge.textContent = "OVERDUE";
+} else if (overdueBadge) {
+    overdueBadge.remove();
+}
+
+if (title.textContent.includes("(Completed)")) {
+    completed++;
+} else if (deadline === currentDate) {
+    today++;
+} else if (deadline > currentDate) {
+    upcoming++;
+} else {
+    overdue++;
+}
+}
+});
 
     todayCount.textContent = today;
     upcomingCount.textContent = upcoming;
@@ -220,6 +371,17 @@ document.getElementById("progress-text").textContent =
 
 document.getElementById("progress-fill").style.width =
     `${progress}%`;
+    const analyticsTotal = document.getElementById("analytics-total");
+const analyticsCompletion = document.getElementById("analytics-completion");
+const analyticsOverdue = document.getElementById("analytics-overdue");
+const analyticsPending = document.getElementById("analytics-pending");
+
+analyticsTotal.textContent = totalTasks;
+analyticsCompletion.textContent = progress + "%";
+analyticsOverdue.textContent = overdue;
+analyticsPending.textContent = totalTasks - completed;
+
+renderSubjects();
 }
 
     updateStats();
@@ -235,6 +397,7 @@ document.getElementById("progress-fill").style.width =
         const subject = document.getElementById("task-subject").value.trim();
         const deadline = document.getElementById("task-deadline").value;
         const priority = document.getElementById("task-priority").value;
+        const category = document.getElementById("task-category").value;
 
         if (!title || !subject || !deadline) {
             alert("Please fill in all task fields!");
@@ -242,9 +405,47 @@ document.getElementById("progress-fill").style.width =
         }
 
 
-        if (editingTask) {
+
+
+if (editingTask) {
     editingTask.querySelector("h3").textContent = title;
-    editingTask.querySelector("p").textContent = subject + " | " + deadline + " | " + priority;
+    editingTask.querySelector("p").textContent = subject + " | " + deadline + " | " + priority + " | " + category;
+
+    let categoryBadge = editingTask.querySelector(".category-badge");
+
+    if (!categoryBadge) {
+        categoryBadge = document.createElement("span");
+        categoryBadge.classList.add("category-badge");
+        editingTask.appendChild(categoryBadge);
+    }
+
+    categoryBadge.textContent = category;
+
+    let priorityBadge = editingTask.querySelector(".priority-badge");
+
+    if (!priorityBadge) {
+        priorityBadge = document.createElement("span");
+        priorityBadge.classList.add("priority-badge");
+        editingTask.appendChild(priorityBadge);
+    }
+
+    priorityBadge.textContent = priority;
+
+    priorityBadge.classList.remove(
+        "priority-badge-high",
+        "priority-badge-medium",
+        "priority-badge-low"
+    );
+
+    priorityBadge.classList.add("priority-badge-" + priority.toLowerCase());
+
+    editingTask.classList.remove(
+        "priority-high",
+        "priority-medium",
+        "priority-low"
+    );
+
+    editingTask.classList.add("priority-" + priority.toLowerCase());
 
     editingTask = null;
 
@@ -268,15 +469,25 @@ document.getElementById("progress-fill").style.width =
 
         const taskCard = document.createElement("div");
         taskCard.classList.add("stat-card");
+        taskCard.classList.add("priority-" + priority.toLowerCase());
 
         const taskTitle = document.createElement("h3");
         taskTitle.textContent = title;
 
         const taskDetails = document.createElement("p");
-        taskDetails.textContent = subject + " | " + deadline + " | " + priority;
-
+taskDetails.textContent = subject + " | " + deadline + " | " + priority + " | " + category;
         taskCard.appendChild(taskTitle);
         taskCard.appendChild(taskDetails);
+        const categoryBadge = document.createElement("span");
+categoryBadge.classList.add("category-badge");
+categoryBadge.textContent = category;
+
+taskCard.appendChild(categoryBadge);
+const priorityBadge = document.createElement("span");
+priorityBadge.classList.add("priority-badge", "priority-badge-" + priority.toLowerCase());
+priorityBadge.textContent = priority;
+
+taskCard.appendChild(priorityBadge);
 
         const completeButton = document.createElement("button");
         completeButton.textContent = "Mark Completed";
