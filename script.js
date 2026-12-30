@@ -15,16 +15,14 @@ const authToggle = document.getElementById("auth-toggle");
 const authHeading = document.querySelector(".auth-card h1");
 const authSubtitle = document.querySelector(".auth-subtitle");
 const authSubmit = document.getElementById("auth-submit");
-
-let isSignUp = false;
-
-authToggle.addEventListener("click", function () {
-    // Supabase authentication
 const authForm = document.getElementById("auth-form");
 const authEmail = document.getElementById("auth-email");
 const authPassword = document.getElementById("auth-password");
-const authMessage = document.getElementById("auth-message");
+const authMessage = document.querySelector(".auth-panel #auth-message");
 
+let isSignUp = false;
+
+// Supabase authentication
 authForm.addEventListener("submit", async function (event) {
     event.preventDefault();
 
@@ -46,6 +44,7 @@ authForm.addEventListener("submit", async function (event) {
             authMessage.textContent = data.session
                 ? "Account created successfully!"
                 : "Account created. Check your email to confirm it.";
+
         } else {
             const { error } = await supabaseClient.auth.signInWithPassword({
                 email: email,
@@ -55,11 +54,14 @@ authForm.addEventListener("submit", async function (event) {
             if (error) throw error;
 
             authMessage.textContent = "Signed in successfully!";
+
             document.getElementById("auth-container").style.display = "none";
-document.querySelector(".app").style.display = "flex";
+            document.querySelector(".app").style.display = "flex";
         }
+
     } catch (error) {
         authMessage.textContent = error.message;
+
     } finally {
         authSubmit.disabled = false;
         authSubmit.textContent = isSignUp
@@ -67,6 +69,9 @@ document.querySelector(".app").style.display = "flex";
             : "Sign In →";
     }
 });
+
+// Switch between Sign In and Sign Up
+authToggle.addEventListener("click", function () {
     isSignUp = !isSignUp;
 
     if (isSignUp) {
@@ -80,6 +85,8 @@ document.querySelector(".app").style.display = "flex";
         authSubmit.textContent = "Sign In →";
         authToggle.textContent = "Sign up →";
     }
+
+    authMessage.textContent = "";
 });
 // Password visibility
 const passwordInput = document.getElementById("auth-password");
