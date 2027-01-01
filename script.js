@@ -9,20 +9,123 @@ const supabaseClient = window.supabase.createClient(
     SUPABASE_KEY
 );
 
+let currentUser = null;
+let storageMode = "guest";
+
 console.log("Supabase connected:", supabaseClient);
 // Switch between Sign In and Sign Up
 const authToggle = document.getElementById("auth-toggle");
 const authHeading = document.querySelector(".auth-card h1");
 const authSubtitle = document.querySelector(".auth-subtitle");
 const authSubmit = document.getElementById("auth-submit");
+// Guest Mode
+const guestButton = document.getElementById("guest-button");
+
+guestButton.addEventListener("click", async function () {    currentUser = null;
+    storageMode = "guest";
+loadSubjects();
+
+document.getElementById("auth-container").style.display = "none";
+document.querySelector(".app").style.display = "flex";
+
+await loadTasks();
+updateStats();
+renderSubjects();
+renderCalendar();
+});
+// Custom Logout Confirmation
+const logoutButton = document.getElementById("logout-button");
+const logoutModal = document.getElementById("logout-modal");
+const cancelLogout = document.getElementById("cancel-logout");
+const confirmLogout = document.getElementById("confirm-logout");
+
+// Open confirmation modal
+logoutButton.addEventListener("click", function () {
+    logoutModal.classList.add("active");
+});
+
+// Cancel logout
+cancelLogout.addEventListener("click", function () {
+    logoutModal.classList.remove("active");
+});
+
+// Confirm logout
+confirmLogout.addEventListener("click", async function () {
+    confirmLogout.disabled = true;
+    confirmLogout.textContent = "Signing out...";
+
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) {
+        alert(error.message);
+        confirmLogout.disabled = false;
+        confirmLogout.textContent = "Sign Out";
+        return;
+    }
+    currentUser = null;
+storageMode = "guest";
+loadSubjects();
+
+    logoutModal.classList.remove("active");
+    document.querySelector(".app").style.display = "none";
+    document.getElementById("auth-container").style.display = "grid";
+
+    confirmLogout.disabled = false;
+    confirmLogout.textContent = "Sign Out";
+});
 const authForm = document.getElementById("auth-form");
 const authEmail = document.getElementById("auth-email");
 const authPassword = document.getElementById("auth-password");
 const authMessage = document.querySelector(".auth-panel #auth-message");
+const forgotPasswordButton = document.getElementById("forgot-password");
+
+forgotPasswordButton.addEventListener("click", async function () {
+    const email = authEmail.value.trim();
+
+    if (!email) {
+        authMessage.textContent = "Enter your email address first.";
+        return;
+    }
+
+    forgotPasswordButton.disabled = true;
+    forgotPasswordButton.textContent = "Sending...";
+
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+redirectTo: `${window.location.origin}/reset-password.html`    });
+
+    if (error) {
+        authMessage.textContent = error.message;
+    } else {
+        authMessage.textContent = "Password reset email sent. Check your inbox.";
+    }
+
+    forgotPasswordButton.disabled = false;
+    forgotPasswordButton.textContent = "Forgot password?";
+});
 
 let isSignUp = false;
 
 // Supabase authentication
+// Restore existing Supabase session
+// Restore existing Supabase session
+supabaseClient.auth.getSession().then(async ({ data, error }) => {    if (error) {
+        console.error("Session error:", error.message);
+        return;
+    }
+
+currentUser = data.session?.user || null;
+storageMode = currentUser ? "account" : "guest";
+
+loadSubjects();
+await loadTasks();
+updateStats();
+renderCalendar();
+
+    if (currentUser) {
+        document.getElementById("auth-container").style.display = "none";
+        document.querySelector(".app").style.display = "flex";
+    }
+});
 authForm.addEventListener("submit", async function (event) {
     event.preventDefault();
 
@@ -52,11 +155,20 @@ authForm.addEventListener("submit", async function (event) {
             });
 
             if (error) throw error;
+authMessage.textContent = "Signed in successfully!";
 
-            authMessage.textContent = "Signed in successfully!";
+const { data: sessionData } = await supabaseClient.auth.getSession();
 
-            document.getElementById("auth-container").style.display = "none";
-            document.querySelector(".app").style.display = "flex";
+currentUser = sessionData.session?.user || null;
+storageMode = "account";
+
+loadSubjects();
+await loadTasks();
+updateStats();
+renderCalendar();
+
+document.getElementById("auth-container").style.display = "none";
+document.querySelector(".app").style.display = "flex";
         }
 
     } catch (error) {
@@ -128,19 +240,47 @@ function closeDeleteModal() {
 
 cancelDeleteButton.addEventListener("click", closeDeleteModal);
 
-confirmDeleteButton.addEventListener("click", function() {
+confirmDeleteButton.addEventListener("click", async function() {
     if (pendingDeleteAction) {
-        pendingDeleteAction();
+        await pendingDeleteAction();
     }
 
     closeDeleteModal();
 });
-let subjects = JSON.parse(localStorage.getItem("deadlineRadarSubjects")) || [];
+let subjects = [];
 
-function saveSubjects() {
-    localStorage.setItem("deadlineRadarSubjects", JSON.stringify(subjects));
+function getSubjectsStorageKey() {
+    if (storageMode === "account" && currentUser) {
+        return "accountSubjects_" + currentUser.id;
+    }
+
+    return "guestSubjects";
 }
 
+function loadSubjects() {
+    const storageKey = getSubjectsStorageKey();
+
+    // Preserve existing subjects for Guest Mode
+    if (
+        storageMode === "guest" &&
+        !localStorage.getItem("guestSubjects") &&
+        localStorage.getItem("deadlineRadarSubjects")
+    ) {
+        localStorage.setItem(
+            "guestSubjects",
+            localStorage.getItem("deadlineRadarSubjects")
+        );
+    }
+
+    subjects = JSON.parse(localStorage.getItem(storageKey)) || [];
+}
+
+function saveSubjects() {
+    localStorage.setItem(
+        getSubjectsStorageKey(),
+        JSON.stringify(subjects)
+    );
+}
 function renderSubjects() {
     subjectsGrid.innerHTML = "";
 
@@ -229,6 +369,7 @@ addSubjectButton.addEventListener("click", function() {
     subjectNameInput.value = "";
 });
 
+loadSubjects();
 renderSubjects();
     const menuToggle = document.getElementById("menu-toggle");
 
@@ -258,7 +399,8 @@ renderSubjects();
     priorityFilter.addEventListener("change", filterTasks);
     categoryFilter.addEventListener("change", filterTasks);
 
-    taskSort.addEventListener("change", function () {
+ 
+taskSort.addEventListener("change", function () {
     const sortOption = taskSort.value;
     const taskCards = Array.from(taskList.querySelectorAll(".stat-card"));
 
@@ -280,14 +422,18 @@ renderSubjects();
         const priorities = { high: 3, medium: 2, low: 1 };
 
         return priorities[detailsB[2].toLowerCase()] -
-               priorities[detailsA[2].toLowerCase()];
+            priorities[detailsA[2].toLowerCase()];
+    });
 
-        const clearFilters = document.getElementById("clear-filters");
+    taskCards.forEach(task => taskList.appendChild(task));
+});
+
+const clearFilters = document.getElementById("clear-filters");
 
 clearFilters.addEventListener("click", function () {
     taskSearch.value = "";
     priorityFilter.value = "all";
-    categoryFilter.value = "all";s
+    categoryFilter.value = "all";
     taskSort.value = "date-asc";
 
     filterTasks();
@@ -297,15 +443,13 @@ clearFilters.addEventListener("click", function () {
     taskCards.sort((a, b) => {
         const dateA = a.querySelector("p").textContent.split(" | ")[1];
         const dateB = b.querySelector("p").textContent.split(" | ")[1];
+
         return dateA.localeCompare(dateB);
     });
 
     taskCards.forEach(task => taskList.appendChild(task));
 });
-    });
 
-    taskCards.forEach(task => taskList.appendChild(task));
-});
 
     menuToggle.addEventListener("click", function () {
         document.querySelector(".sidebar").classList.toggle("nav-open");
@@ -325,30 +469,49 @@ clearFilters.addEventListener("click", function () {
     let editingTask = null;
 
 
- taskList.addEventListener("click", function (event) {
+ 
+taskList.addEventListener("click", async function (event) {
     const taskCard = event.target.closest(".stat-card");
-
     if (!taskCard) return;
 
-  if (event.target.textContent === "Delete") {
-    showDeleteModal("Are you sure you want to delete this task? This action cannot be undone.", function() {
-        taskCard.remove();
+    const taskId = taskCard.dataset.taskId;
 
-        if (!taskList.querySelector(".stat-card")) {
-            taskList.innerHTML = '<p class="empty-message">No tasks yet. Add your first task!</p>';
-        }
+    if (event.target.textContent === "Delete") {
+        showDeleteModal(
+            "Are you sure you want to delete this task? This action cannot be undone.",
+            async function () {
+                if (storageMode === "account" && currentUser) {
+                    const { error } = await supabaseClient
+                        .from("tasks")
+                        .delete()
+                        .eq("id", taskId)
+                        .eq("user_id", currentUser.id);
 
-        saveTasks();
-        updateStats();
-        renderCalendar();
-    });
-}
+                    if (error) {
+                        alert("Could not delete task: " + error.message);
+                        return;
+                    }
+                }
+
+                taskCard.remove();
+
+                if (!taskList.querySelector(".stat-card")) {
+                    taskList.innerHTML =
+                        '<p class="empty-message">No tasks yet. Add your first task!</p>';
+                }
+
+                saveTasks();
+                updateStats();
+                renderCalendar();
+            }
+        );
+    }
 
     if (event.target.textContent === "Edit") {
         editingTask = taskCard;
 
         document.getElementById("task-title").value =
-            taskCard.querySelector("h3").textContent;
+            taskCard.querySelector("h3").textContent.replace(" (Completed)", "");
 
         const details = taskCard.querySelector("p").textContent.split(" | ");
 
@@ -361,12 +524,22 @@ clearFilters.addEventListener("click", function () {
     }
 
     if (event.target.textContent === "Mark Completed") {
-        const taskTitle = taskCard.querySelector("h3");
+        if (storageMode === "account" && currentUser) {
+            const { error } = await supabaseClient
+                .from("tasks")
+                .update({ completed: true })
+                .eq("id", taskId)
+                .eq("user_id", currentUser.id);
 
-        if (!taskTitle.textContent.includes("(Completed)")) {
-            taskTitle.textContent += " (Completed)";
+            if (error) {
+                alert("Could not complete task: " + error.message);
+                return;
+            }
         }
 
+        const taskTitle = taskCard.querySelector("h3");
+        taskTitle.textContent += " (Completed)";
+        event.target.textContent = "Completed";
         event.target.disabled = true;
 
         saveTasks();
@@ -374,12 +547,25 @@ clearFilters.addEventListener("click", function () {
         renderCalendar();
     }
 });
+ 
 
-    function saveTasks() {
-        localStorage.setItem("tasks", taskList.innerHTML);
-        sortTasks();
+    function getTasksStorageKey() {
+    if (storageMode === "account" && currentUser) {
+        return "accountTasks_" + currentUser.id;
     }
-    function sortTasks() {
+
+    return "guestTasks";
+}
+
+function saveTasks() {
+    if (storageMode === "guest" || !currentUser) {
+        localStorage.setItem(getTasksStorageKey(), taskList.innerHTML);
+    }
+
+    sortTasks();
+} 
+
+function sortTasks() {
     const taskCards = Array.from(taskList.querySelectorAll(".stat-card"));
 
     taskCards.sort(function (a, b) {
@@ -394,21 +580,95 @@ clearFilters.addEventListener("click", function () {
     });
 }
 
-   function loadTasks() {
-    const savedTasks = localStorage.getItem("tasks");
+async function loadTasks() {
+    if (storageMode === "account" && currentUser) {
+        const { data, error } = await supabaseClient
+            .from("tasks")
+            .select("*")
+            .eq("user_id", currentUser.id)
+            .order("deadline", { ascending: true });
+
+        if (error) {
+            console.error("Error loading account tasks:", error.message);
+            alert("Could not load your tasks.");
+            return;
+        }
+
+        taskList.innerHTML = "";
+
+        data.forEach(task => {
+            const priority = (task.priority || "low").toLowerCase();
+            const category = task.category || "Assignment";
+
+            const taskCard = document.createElement("div");
+            taskCard.dataset.taskId = task.id;
+            taskCard.classList.add("stat-card", "priority-" + priority);
+
+            const title = document.createElement("h3");
+            title.textContent = task.title + (task.completed ? " (Completed)" : "");
+
+            const details = document.createElement("p");
+            details.textContent =
+                `${task.subject || ""} | ${task.deadline || ""} | ${task.priority || "low"} | ${category}`;
+
+            const categoryBadge = document.createElement("span");
+            categoryBadge.classList.add("category-badge");
+            categoryBadge.textContent = category;
+
+            const priorityBadge = document.createElement("span");
+            priorityBadge.classList.add(
+                "priority-badge",
+                "priority-badge-" + priority
+            );
+            priorityBadge.textContent = task.priority || "low";
+
+            const completeButton = document.createElement("button");
+            completeButton.textContent = task.completed ? "Completed" : "Mark Completed";
+            completeButton.disabled = task.completed;
+
+            const editButton = document.createElement("button");
+            editButton.textContent = "Edit";
+
+            const deleteButton = document.createElement("button");
+            deleteButton.textContent = "Delete";
+
+            taskCard.append(
+                title,
+                details,
+                categoryBadge,
+                priorityBadge,
+                completeButton,
+                editButton,
+                deleteButton
+            );
+
+            taskList.appendChild(taskCard);
+        });
+
+        if (data.length === 0) {
+            taskList.innerHTML =
+                '<p class="empty-message">No tasks yet. Add your first task!</p>';
+        }
+
+        return;
+    }
+
+    const savedTasks = localStorage.getItem(getTasksStorageKey());
 
     if (savedTasks) {
         taskList.innerHTML = savedTasks;
-            sortTasks();
-
+        sortTasks();
     } else {
-        taskList.innerHTML = '<p class="empty-message">No tasks yet. Add your first task!</p>';
+        taskList.innerHTML =
+            '<p class="empty-message">No tasks yet. Add your first task!</p>';
     }
 }
 
-    loadTasks();
+   
 
-    function updateStats() {
+   
+
+function updateStats() {
     const taskCards = taskList.querySelectorAll(".stat-card");
 
     let today = 0;
@@ -416,75 +676,83 @@ clearFilters.addEventListener("click", function () {
     let completed = 0;
     let overdue = 0;
 
-const now = new Date();
+    const now = new Date();
 
-const currentDate = [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, "0"),
-    String(now.getDate()).padStart(2, "0")
-].join("-");
+    const currentDate = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0")
+    ].join("-");
 
     taskCards.forEach(function (taskCard) {
         const details = taskCard.querySelector("p");
         const title = taskCard.querySelector("h3");
 
-        if (title.textContent.includes("(Completed)")) {
+        const deadline = details.textContent.split(" | ")[1];
+        const isCompleted = title.textContent.includes("(Completed)");
+
+        if (isCompleted) {
             completed++;
+            taskCard.classList.remove("overdue-task");
+
+            const badge = taskCard.querySelector(".overdue-badge");
+            if (badge) badge.remove();
+
+            return;
+        }
+
+        const isOverdue = deadline < currentDate;
+
+        taskCard.classList.toggle("overdue-task", isOverdue);
+
+        let overdueBadge = taskCard.querySelector(".overdue-badge");
+
+        if (isOverdue) {
+            overdue++;
+
+            if (!overdueBadge) {
+                overdueBadge = document.createElement("span");
+                overdueBadge.classList.add("overdue-badge");
+                taskCard.appendChild(overdueBadge);
+            }
+
+            overdueBadge.textContent = "OVERDUE";
         } else {
-            const deadline = details.textContent.split(" | ")[1];
-            const isOverdue = deadline < currentDate;
-taskCard.classList.toggle("overdue-task", isOverdue);
-let overdueBadge = taskCard.querySelector(".overdue-badge");
+            if (overdueBadge) overdueBadge.remove();
 
-if (isOverdue) {
-    if (!overdueBadge) {
-        overdueBadge = document.createElement("span");
-        overdueBadge.classList.add("overdue-badge");
-        taskCard.appendChild(overdueBadge);
-    }
-    overdueBadge.textContent = "OVERDUE";
-} else if (overdueBadge) {
-    overdueBadge.remove();
-}
-
-if (title.textContent.includes("(Completed)")) {
-    completed++;
-} else if (deadline === currentDate) {
-    today++;
-} else if (deadline > currentDate) {
-    upcoming++;
-} else {
-    overdue++;
-}
-}
-});
+            if (deadline === currentDate) {
+                today++;
+            } else if (deadline > currentDate) {
+                upcoming++;
+            }
+        }
+    });
 
     todayCount.textContent = today;
     upcomingCount.textContent = upcoming;
     completedCount.textContent = completed;
     overdueCount.textContent = overdue;
+
     const totalTasks = taskCards.length;
-const progress = totalTasks === 0
-    ? 0
-    : Math.round((completed / totalTasks) * 100);
 
-document.getElementById("progress-text").textContent =
-    `${progress}% Completed`;
+    const progress = totalTasks === 0
+        ? 0
+        : Math.round((completed / totalTasks) * 100);
 
-document.getElementById("progress-fill").style.width =
-    `${progress}%`;
-    const analyticsTotal = document.getElementById("analytics-total");
-const analyticsCompletion = document.getElementById("analytics-completion");
-const analyticsOverdue = document.getElementById("analytics-overdue");
-const analyticsPending = document.getElementById("analytics-pending");
+    document.getElementById("progress-text").textContent =
+        `${progress}% Completed`;
 
-analyticsTotal.textContent = totalTasks;
-analyticsCompletion.textContent = progress + "%";
-analyticsOverdue.textContent = overdue;
-analyticsPending.textContent = totalTasks - completed;
+    document.getElementById("progress-fill").style.width =
+        `${progress}%`;
 
-renderSubjects();
+    document.getElementById("analytics-total").textContent = totalTasks;
+    document.getElementById("analytics-completion").textContent = progress + "%";
+    document.getElementById("analytics-overdue").textContent = overdue;
+    document.getElementById("analytics-pending").textContent = totalTasks - completed;
+
+    renderSubjects();
 }
+
 
     updateStats();
 
@@ -493,63 +761,154 @@ renderSubjects();
 
 
 
-    saveTaskButton.addEventListener("click", function () {
+    
+saveTaskButton.addEventListener("click", async function () {
+    const title = document.getElementById("task-title").value.trim();
+    const subject = document.getElementById("task-subject").value.trim();
+    const deadline = document.getElementById("task-deadline").value;
+    const priority = document.getElementById("task-priority").value;
+    const category = document.getElementById("task-category").value;
 
-        const title = document.getElementById("task-title").value.trim();
-        const subject = document.getElementById("task-subject").value.trim();
-        const deadline = document.getElementById("task-deadline").value;
-        const priority = document.getElementById("task-priority").value;
-        const category = document.getElementById("task-category").value;
+    if (!title || !subject || !deadline) {
+        alert("Please fill in all task fields!");
+        return;
+    }
 
-        if (!title || !subject || !deadline) {
-            alert("Please fill in all task fields!");
+    const taskData = {
+        title,
+        subject,
+        deadline,
+        priority,
+        category
+    };
+
+    // Save account task changes to Supabase
+    if (storageMode === "account" && currentUser) {
+        saveTaskButton.disabled = true;
+
+        try {
+            if (editingTask) {
+                const taskId = editingTask.dataset.taskId;
+
+                const { error } = await supabaseClient
+                    .from("tasks")
+                    .update(taskData)
+                    .eq("id", taskId)
+                    .eq("user_id", currentUser.id);
+
+                if (error) throw error;
+
+            } else {
+                const { data, error } = await supabaseClient
+                    .from("tasks")
+                    .insert({
+                        ...taskData,
+                        user_id: currentUser.id,
+                        completed: false
+                    })
+                    .select()
+                    .single();
+
+                if (error) throw error;
+
+                taskData.id = data.id;
+            }
+        } catch (error) {
+            alert("Could not save task: " + error.message);
             return;
+        } finally {
+            saveTaskButton.disabled = false;
+        }
+    }
+
+    if (editingTask) {
+const wasCompleted =
+    editingTask.querySelector("h3").textContent.includes("(Completed)");
+
+editingTask.querySelector("h3").textContent =
+    title + (wasCompleted ? " (Completed)" : "");        editingTask.querySelector("p").textContent =
+            `${subject} | ${deadline} | ${priority} | ${category}`;
+
+        editingTask.classList.remove(
+            "priority-high", "priority-medium", "priority-low"
+        );
+        editingTask.classList.add("priority-" + priority.toLowerCase());
+
+        let categoryBadge = editingTask.querySelector(".category-badge");
+        if (!categoryBadge) {
+            categoryBadge = document.createElement("span");
+            categoryBadge.classList.add("category-badge");
+            editingTask.appendChild(categoryBadge);
+        }
+        categoryBadge.textContent = category;
+
+        let priorityBadge = editingTask.querySelector(".priority-badge");
+        if (!priorityBadge) {
+            priorityBadge = document.createElement("span");
+            priorityBadge.classList.add("priority-badge");
+            editingTask.appendChild(priorityBadge);
         }
 
+        priorityBadge.textContent = priority;
+        priorityBadge.classList.remove(
+            "priority-badge-high",
+            "priority-badge-medium",
+            "priority-badge-low"
+        );
+        priorityBadge.classList.add("priority-badge-" + priority.toLowerCase());
 
+        editingTask = null;
 
+    } else {
+        const emptyMessage = taskList.querySelector(".empty-message");
+        if (emptyMessage) emptyMessage.remove();
 
-if (editingTask) {
-    editingTask.querySelector("h3").textContent = title;
-    editingTask.querySelector("p").textContent = subject + " | " + deadline + " | " + priority + " | " + category;
+        const taskCard = document.createElement("div");
+        taskCard.classList.add("stat-card", "priority-" + priority.toLowerCase());
 
-    let categoryBadge = editingTask.querySelector(".category-badge");
+        if (taskData.id) {
+            taskCard.dataset.taskId = taskData.id;
+        }
 
-    if (!categoryBadge) {
-        categoryBadge = document.createElement("span");
+        const taskTitle = document.createElement("h3");
+        taskTitle.textContent = title;
+
+        const taskDetails = document.createElement("p");
+        taskDetails.textContent =
+            `${subject} | ${deadline} | ${priority} | ${category}`;
+
+        const categoryBadge = document.createElement("span");
         categoryBadge.classList.add("category-badge");
-        editingTask.appendChild(categoryBadge);
+        categoryBadge.textContent = category;
+
+        const priorityBadge = document.createElement("span");
+        priorityBadge.classList.add(
+            "priority-badge",
+            "priority-badge-" + priority.toLowerCase()
+        );
+        priorityBadge.textContent = priority;
+
+        const completeButton = document.createElement("button");
+        completeButton.textContent = "Mark Completed";
+
+        const editButton = document.createElement("button");
+        editButton.textContent = "Edit";
+
+        const deleteButton = document.createElement("button");
+        deleteButton.textContent = "Delete";
+
+        taskCard.append(
+            taskTitle,
+            taskDetails,
+            categoryBadge,
+            priorityBadge,
+            completeButton,
+            editButton,
+            deleteButton
+        );
+
+        taskList.appendChild(taskCard);
     }
-
-    categoryBadge.textContent = category;
-
-    let priorityBadge = editingTask.querySelector(".priority-badge");
-
-    if (!priorityBadge) {
-        priorityBadge = document.createElement("span");
-        priorityBadge.classList.add("priority-badge");
-        editingTask.appendChild(priorityBadge);
-    }
-
-    priorityBadge.textContent = priority;
-
-    priorityBadge.classList.remove(
-        "priority-badge-high",
-        "priority-badge-medium",
-        "priority-badge-low"
-    );
-
-    priorityBadge.classList.add("priority-badge-" + priority.toLowerCase());
-
-    editingTask.classList.remove(
-        "priority-high",
-        "priority-medium",
-        "priority-low"
-    );
-
-    editingTask.classList.add("priority-" + priority.toLowerCase());
-
-    editingTask = null;
 
     sortTasks();
     saveTasks();
@@ -561,66 +920,8 @@ if (editingTask) {
     document.getElementById("task-deadline").value = "";
 
     taskForm.hidden = true;
-    return;
-}
-        const emptyMessage = taskList.querySelector(".empty-message");
+});
 
-        if (emptyMessage) {
-            emptyMessage.remove();
-        }
-
-        const taskCard = document.createElement("div");
-        taskCard.classList.add("stat-card");
-        taskCard.classList.add("priority-" + priority.toLowerCase());
-
-        const taskTitle = document.createElement("h3");
-        taskTitle.textContent = title;
-
-        const taskDetails = document.createElement("p");
-taskDetails.textContent = subject + " | " + deadline + " | " + priority + " | " + category;
-        taskCard.appendChild(taskTitle);
-        taskCard.appendChild(taskDetails);
-        const categoryBadge = document.createElement("span");
-categoryBadge.classList.add("category-badge");
-categoryBadge.textContent = category;
-
-taskCard.appendChild(categoryBadge);
-const priorityBadge = document.createElement("span");
-priorityBadge.classList.add("priority-badge", "priority-badge-" + priority.toLowerCase());
-priorityBadge.textContent = priority;
-
-taskCard.appendChild(priorityBadge);
-
-        const completeButton = document.createElement("button");
-        completeButton.textContent = "Mark Completed";
-
-        
-
-        taskCard.appendChild(completeButton);
-        const editButton = document.createElement("button");
-        editButton.textContent = "Edit";
-        taskCard.appendChild(editButton);
-
-        const deleteButton = document.createElement("button");
-        deleteButton.textContent = "Delete";
-
-      
-        taskCard.appendChild(deleteButton);
-
-        taskList.appendChild(taskCard);
-
-        sortTasks()
-        saveTasks();
-        updateStats();
-        renderCalendar();
-
-        document.getElementById("task-title").value = "";
-        document.getElementById("task-subject").value = "";
-        document.getElementById("task-deadline").value = "";
-
-        taskForm.hidden = true;
-
-    });
 
     function renderCalendar() {
     const year = currentCalendarDate.getFullYear();

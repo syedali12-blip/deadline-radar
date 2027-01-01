@@ -92,6 +92,9 @@
             </button>
 
         </form>
+        <button type="button" id="guest-button" class="guest-button">
+    Continue as Guest →
+</button>
 
         <p id="auth-message" aria-live="polite"></p>
 
@@ -127,6 +130,9 @@
     <a href="#subjects">Subjects</a>
     <a href="#analytics">Analytics</a>
 </nav>
+<button id="logout-button" class="logout-button" type="button">
+    <span>↪</span> Sign Out
+</button>
     </aside>
 
 <main class="main-content" id="dashboard">
@@ -302,7 +308,7 @@
 </section>
     </main>
 
-</div>
+<!-- Delete Confirmation Modal -->
 <div class="modal-overlay" id="delete-modal">
     <div class="delete-modal">
         <div class="warning-icon">
@@ -321,6 +327,25 @@
         </div>
     </div>
 </div>
+
+<!-- Logout Confirmation Modal -->
+<div class="modal-overlay" id="logout-modal">
+    <div class="delete-modal">
+        <div class="warning-icon">
+            <span>!</span>
+        </div>
+
+        <h2>Sign out?</h2>
+
+        <p>Are you sure you want to sign out of Deadline Radar?</p>
+
+        <div class="modal-buttons">
+            <button id="cancel-logout">Cancel</button>
+            <button id="confirm-logout">Sign Out</button>
+        </div>
+    </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="script.js"></script>
 </body>

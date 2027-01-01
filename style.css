@@ -83,7 +83,31 @@ p {
     padding-left: 20px;
 }
 
+.logout-button {
+    display: block;
+    width: 100%;
+    margin-top: 25px;
+    padding: 13px 15px;
+    background: transparent;
+    border: 1px solid var(--surface-light);
+    border-radius: 10px;
+    color: var(--concrete);
+    text-align: left;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
 
+.logout-button:hover {
+    background: var(--surface-light);
+    color: white;
+    border-color: var(--fire-red);
+}
+
+.logout-button span {
+    margin-right: 10px;
+    color: var(--fire-red);
+}
 
 .main-content {
     flex: 1;
